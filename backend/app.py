@@ -30,18 +30,22 @@ else:
     AI_ENABLED = False
 
 # --- CONFIGURATION ---
-SECRET_KEY = "viksit-bharat-prototype-secret"
+SECRET_KEY = os.getenv("SECRET_KEY", "viksit-bharat-prototype-secret")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24  # 1 day for prototype
-UPLOAD_DIR = "data/uploads"
-DB_URL = "sqlite:///./data/app.db"
+UPLOAD_DIR = os.getenv("UPLOAD_DIR", "data/uploads")
+DB_URL = os.getenv("DATABASE_URL", "sqlite:///./data/app.db")
+if DB_URL.startswith("postgres://"):
+    DB_URL = DB_URL.replace("postgres://", "postgresql://", 1)
 
 os.makedirs(UPLOAD_DIR, exist_ok=True)
-os.makedirs("data", exist_ok=True)
+if DB_URL.startswith("sqlite:///"):
+    os.makedirs("data", exist_ok=True)
 
 # --- DATABASE SETUP ---
 from sqlalchemy import create_engine, inspect, text
-engine = create_engine(DB_URL, connect_args={"check_same_thread": False})
+connect_args = {"check_same_thread": False} if DB_URL.startswith("sqlite://") else {}
+engine = create_engine(DB_URL, connect_args=connect_args)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
@@ -725,5 +729,9 @@ async def verify_progress(id: int, request: Request, db: Session = Depends(get_d
 
 if __name__ == "__main__":
     import uvicorn
-    # Using string import for reload to work correctly
-    uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=True)
+    # Support dynamic port binding for hosting services like Render or Railway
+    port = int(os.getenv("PORT", 8000))
+    # Turn off reload if running in production mode
+    reload = os.getenv("ENV", "development") == "development"
+    uvicorn.run("app:app", host="0.0.0.0", port=port, reload=reload)
+

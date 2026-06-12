@@ -21,3 +21,14 @@ dist-ssr
 *.sln
 *.sw?
 .env
+
+# Python env and cache
+venv/
+.venv/
+__pycache__/
+*.pyc
+env/
+
+# Databases and media uploads
+*.db
+**/uploads/
